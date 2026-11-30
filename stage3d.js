@@ -11,7 +11,7 @@ export class CinematicStage{
   this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.35;
   this.scene=new T.Scene();this.scene.background=new T.Color('#101b25');this.scene.fog=new T.Fog('#101b25',20,48);
   this.camera=new T.PerspectiveCamera(43,1,.1,80);this.lastX=1;this.face=-Math.PI/2;
-  this.materials={};this.rooms=[];this.doors=[];this.gates=[];this.markers=[];this.keys=[];this.roomArt=[];
+  this.materials={};this.rooms=[];this.doors=[];this.gates=[];this.markers=[];this.badges=[];this.keys=[];this.roomArt=[];
   this.scene.add(new T.HemisphereLight(0x9bb5cc,0x28201c,.8));
   this.moon=new T.DirectionalLight(0x8eb9eb,1.2);this.moon.position.set(9,9,-4);this.scene.add(this.moon);
   this.keyLight=new T.SpotLight(0xffd39a,95,24,.65,.65,1.6);this.keyLight.castShadow=true;this.keyLight.shadow.mapSize.set(2048,2048);this.keyLight.shadow.bias=-.0004;this.keyLight.shadow.normalBias=.025;this.scene.add(this.keyLight,this.keyLight.target);
@@ -45,43 +45,39 @@ export class CinematicStage{
  rod(parent,a,b,r,mat){const va=new T.Vector3(...a),vb=new T.Vector3(...b),m=new T.Mesh(new T.CylinderGeometry(r,r,va.distanceTo(vb),10),mat);m.position.copy(va).add(vb).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),vb.sub(va).normalize());m.castShadow=true;parent.add(m);return m;}
  label(parent,text,x,y,z){const cv=document.createElement('canvas');cv.width=512;cv.height=96;const c=cv.getContext('2d');c.fillStyle='#132128ee';c.fillRect(0,0,512,96);c.strokeStyle='#bca478';c.strokeRect(3,3,506,90);c.fillStyle='#f4e2bb';c.font='28px Microsoft JhengHei';c.textAlign='center';c.fillText(text,256,60);const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;const mesh=new T.Mesh(new T.PlaneGeometry(2.0,.375),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}));mesh.position.set(x,y,z);parent.add(mesh);return mesh;}
  makeRoom(level){
-  const room=new T.Group();this.scene.add(room);this.rooms.push(room);this.gates[level]=[];this.markers[level]=[];
-  const oak=this.material('oak','#65503a'),dark=this.material('trim','#302d27'),iron=this.material('iron','#253b41','plaster',.65),brass=this.material('brass','#9c773a','wood',.7),plaster=this.material('plaster','#45565b','plaster'),green=this.material('leaves','#385b3b','plaster'),clay=this.material('clay','#784934','plaster');
-  // Match the high-detail reference artwork in the world while keeping all
-  // gameplay props, gates and characters in the real 3D depth buffer.
+  const room=new T.Group();this.scene.add(room);this.rooms.push(room);
+  this.gates[level]=[];this.markers[level]=[];this.badges[level]=[];
+  // The hand-painted room already contains its shelves, counters, doors and floor.
+  // Map it to the 34-unit play area so every painted prop lines up with movement.
   const roomWidth=LENGTH+1,roomHeight=roomWidth/3;
   const backdrop=new T.Mesh(new T.PlaneGeometry(roomWidth,roomHeight),new T.MeshBasicMaterial({map:this.roomArt[level],toneMapped:false}));
-  backdrop.position.set(LENGTH/2,roomHeight*.30,-4.2);backdrop.renderOrder=-10;room.add(backdrop);
-  const foundation=this.box(room,17,-.13,1,36,.3,9,dark);foundation.visible=false;
-  // Warm pools from standing brass lamps; cool window fill preserves depth.
-  for(const x of [3.2,11.2,19.2,27.2]){
-   const light=new T.PointLight(0xffbb70,16,7,2);light.position.set(x,2.0,.5);room.add(light);
-   const wallLight=new T.SpotLight(0xffbc75,40,9,.78,.65,1.4);wallLight.position.set(x,2,.5);wallLight.target.position.set(x+2.0,2.4,-2.35);room.add(wallLight,wallLight.target);
-   const beam=new T.Mesh(new T.ConeGeometry(1.2,3.6,24,1,true),new T.MeshBasicMaterial({color:0xffce8d,transparent:true,opacity:.035,depthWrite:false,side:T.DoubleSide}));beam.position.set(x+1,1.5,-.6);beam.rotation.z=Math.PI/2;room.add(beam);
-  }
-  for(const o of roomObstacles(level)){
-   const x=(o.x0+o.x1)/2,z=(o.z0+o.z1)/2,w=o.x1-o.x0,d=o.z1-o.z0,h=o.height;
-   const body=this.box(room,x,.06+h/2,z,w,h,d,oak);body.name='solid-'+o.kind;
-   // Raised battens, metal straps and rivets sit on the same 3D box.
-   for(const xx of [-w*.38,w*.38]){this.box(room,x+xx,.06+h/2,z+d/2+.014,.055,h,.025,dark);for(const yy of [.12,h-.05])this.sphere(room,x+xx,yy,z+d/2+.032,.018,brass);}
-   for(const yy of [.10,h+.025])this.box(room,x,yy,z+d/2+.02,w,.055,.045,dark);
-   for(let i=1;i<4;i++)this.box(room,x-w/2+w*i/4,.06+h/2,z+d/2+.002,.008,h,.006,dark);
-  }
+  backdrop.position.set(LENGTH/2,roomHeight*.35,-4.2);backdrop.renderOrder=-10;room.add(backdrop);
   for(const [i,q] of stations[level].entries()){
-   this.box(room,q.x,.62,.25,1.45,1.12,.58,oak);this.box(room,q.x,1.2,.27,1.58,.1,.8,oak);
-   this.box(room,q.x,.16,.56,1.35,.10,.08,dark);this.box(room,q.x,1.08,.60,1.42,.075,.10,brass);
-   for(let j=0;j<3;j++){const ring=new T.Mesh(new T.TorusGeometry(.12,.028,8,20),brass);ring.position.set(q.x-.4+j*.4,.85,.57);room.add(ring);}
-   const lamp=new T.MeshStandardMaterial({color:0xffc568,emissive:0xffa640,emissiveIntensity:1});this.markers[level].push(this.sphere(room,q.x,1.48,.25,.11,lamp));this.label(room,`${i+1} · ${q.title}`,q.x,1.95,.3);
-   const gx=[6.7,14.6,22.8][i],gate=new T.Group();gate.position.set(gx,0,2);room.add(gate);for(const z of [-1.15,1.15])this.box(room,gx,1.4,2+z,.17,2.8,.17,iron);
-   for(let z=-1.0;z<=1.01;z+=.25)this.box(gate,0,1.35,z,.065,2.7,.065,brass);this.box(gate,0,2.65,0,.13,.12,2.3,iron);this.gates[level].push(gate);
+   // A restrained brass marker replaces the duplicate wood console and gate.
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=192;
+   const c=canvas.getContext('2d'),glow=c.createRadialGradient(96,96,28,96,96,94);
+   glow.addColorStop(0,'rgba(255,215,145,.94)');glow.addColorStop(.45,'rgba(189,133,62,.74)');glow.addColorStop(1,'rgba(189,133,62,0)');
+   c.fillStyle=glow;c.fillRect(0,0,192,192);c.beginPath();c.arc(96,96,46,0,Math.PI*2);c.fillStyle='#27202bbd';c.fill();
+   c.lineWidth=5;c.strokeStyle='#efd39b';c.stroke();c.beginPath();c.arc(96,96,37,0,Math.PI*2);c.lineWidth=1.5;c.strokeStyle='#bd965e';c.stroke();
+   c.fillStyle='#f7e4bd';c.font='bold 45px Georgia,serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(i+1),96,96);
+   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+   const badge=new T.Mesh(new T.PlaneGeometry(.56,.56),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,toneMapped:false,side:T.DoubleSide}));
+   badge.position.set(q.x,1.55,-.85);badge.renderOrder=2;room.add(badge);this.badges[level].push(badge);
+   const lampMat=new T.MeshStandardMaterial({color:0xffd393,emissive:0xe6a852,emissiveIntensity:1.25,metalness:.45,roughness:.28});
+   const marker=this.sphere(room,q.x,1.55,-.65,.07,lampMat);this.markers[level].push(marker);
+   const halo=new T.Mesh(new T.TorusGeometry(.22,.012,8,32),new T.MeshStandardMaterial({color:0xe6c48d,emissive:0x805021,emissiveIntensity:.4,metalness:.7,roughness:.3}));
+   halo.position.set(q.x,1.55,-.58);room.add(halo);
+   const gate=new T.Group();this.gates[level].push(gate);
+   const light=new T.PointLight(0xffc77f,2.2,2.5,2);light.position.set(q.x,1.55,-.4);room.add(light);
   }
-  // Batch stationary meshes by material; moving doors, gates and markers remain separate.
-  const groups=new Map();room.updateMatrixWorld(true);for(const child of [...room.children]){if(child.isMesh&&child.visible&&child.geometry.type!=='PlaneGeometry'&&!this.markers[level].includes(child)){let geometry=child.geometry.clone().applyMatrix4(child.matrix);if(geometry.index)geometry=geometry.toNonIndexed();const list=groups.get(child.material)||[];list.push(geometry);groups.set(child.material,list);room.remove(child);}}
-  for(const [material,geometries] of groups){const mesh=new T.Mesh(mergeGeometries(geometries),material);mesh.castShadow=mesh.receiveShadow=true;room.add(mesh);for(const geometry of geometries)geometry.dispose();}
-  this.box(room,ALTAR,.45,.1,1.4,.8,.7,dark);this.box(room,ALTAR,.87,.1,1.5,.08,.8,brass);
-  const key=new T.Group();key.position.set(ALTAR,1.5,.1);const ring=new T.Mesh(new T.TorusGeometry(.13,.035,8,20),brass);key.add(ring);this.box(key,0,-.24,0,.055,.3,.06,brass);this.box(key,.06,-.33,0,.15,.05,.06,brass);room.add(key);this.keys[level]=key;this.label(room,'KEY 寶箱 · E',ALTAR,2,.1);
-  const door=new T.Group();door.position.set(EXIT-.7,.06,.1);room.add(door);this.box(door,.7,1.4,0,1.4,2.8,.15,oak);for(const y of [.65,2])this.box(door,.7,y,.1,1.1,.9,.07,dark);this.sphere(door,1.2,1.2,.19,.07,brass);this.doors[level]=door;
-  for(const x of [EXIT-.85,EXIT+.85])this.box(room,x,1.5,.1,.15,3.0,.4,dark);this.box(room,EXIT,3,.1,1.85,.15,.4,dark);this.label(room,level?'回家的門 · E':'月光溫室 · E',EXIT,3.4,.1);
+  // The backdrop has the door and cabinets already; keep only a small animated key.
+  const brass=new T.MeshStandardMaterial({color:0xf0ca83,emissive:0xa66a26,emissiveIntensity:.7,metalness:.82,roughness:.22});
+  const key=new T.Group();key.position.set(ALTAR,.76,-.55);
+  const ring=new T.Mesh(new T.TorusGeometry(.15,.028,10,32),brass);key.add(ring);
+  const stem=new T.Mesh(new T.CylinderGeometry(.023,.023,.32,12),brass);stem.position.set(.02,-.22,0);key.add(stem);
+  const tooth=new T.Mesh(new T.BoxGeometry(.14,.045,.06),brass);tooth.position.set(.085,-.33,0);key.add(tooth);
+  room.add(key);this.keys[level]=key;
+  this.doors[level]=new T.Group();
  }
  async load(progress){
   const textures=new T.TextureLoader();let loaded=0;const tick=()=>progress(++loaded);
@@ -139,7 +135,7 @@ export class CinematicStage{
   this.enemy.model.position.copy(warden.position);this.enemy.model.rotation.y=0;this.enemy.model.visible=started;
   this.enemyContact.position.set(warden.position.x,.068,warden.position.z);this.enemyContact.visible=started;
   this.canvas.dataset.warden='original-long-dress';this.canvas.dataset.wardenFacing=enemyDirection>0?'right':'left';this.canvas.dataset.wardenFrame=String(enemyFrame);this.canvas.dataset.view='shared-side-view';
-  for(let i=0;i<3;i++){const done=state.clues[level][i];this.gates[level][i].position.y=done?3:0;this.markers[level][i].material.color.set(done?0x7ee6a5:0xffc568);this.markers[level][i].material.emissive.set(done?0x30a060:0xffa640);}
+  for(let i=0;i<3;i++){const done=state.clues[level][i];this.gates[level][i].position.y=done?3:0;this.markers[level][i].material.color.set(done?0x7ee6a5:0xffc568);this.markers[level][i].material.emissive.set(done?0x30a060:0xffa640);this.badges[level][i].visible=!done;}
   this.doors[level].rotation.y=-Math.min(1,doorTime/.95)*Math.PI*.55;this.keys[level].visible=!state.keys[level];this.keys[level].rotation.y=reduced?0:time;
   this.renderer.render(this.scene,this.camera);this.canvas.dataset.renderer='webgl-3d';this.canvas.dataset.drawCalls=this.renderer.info.render.calls;
  }
