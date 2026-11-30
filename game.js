@@ -20,14 +20,14 @@ let discovery=-1,discoveryTimer=45,doorTime=0,stamina=100,puzzleApproach=0,mecha
 try{saved=restore(localStorage.getItem(STORAGE));}catch{}
 function save(){try{localStorage.setItem(STORAGE,JSON.stringify(state));}catch{}}
 function say(text){$('toast').textContent=text;$('toast').classList.add('show');toastUntil=performance.now()+6500;}
-function fail(error){console.error(error);$('error-message').textContent='請使用支援 WebGL 的瀏覽器，並確認 3D 模型已完整上傳。若載入中斷，請重新整理。詳細資訊：'+error.message;$('error').hidden=false;}
+function fail(error){console.error(error);const detail=error?.message||String(error);$('load-status').textContent='載入失敗，請重新載入遊戲。';$('load-progress').hidden=true;$('error-message').textContent='遊戲美術或 3D 資源載入失敗。請確認網路連線後重新整理。錯誤資訊：'+detail;$('error').hidden=false;}
 function cue(ok=true){if(muted)return;try{audioContext??=new AudioContext();audioContext.resume();const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.type='sine';osc.frequency.value=ok?660:220;gain.gain.setValueAtTime(.06,audioContext.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+.3);osc.connect(gain).connect(audioContext.destination);osc.start();osc.stop(audioContext.currentTime+.31);}catch{}}
 function toggleSound(){muted=!muted;music.muted=muted;$('sound').textContent=muted?'音效 關':'音效 開';$('sound').setAttribute('aria-pressed',String(!muted));}
 
 async function init(){
  try{
   renderer=new CinematicStage($('scene'));
-  await renderer.load(n=>{$('load-progress').value=n;$('load-status').textContent=`準備 3D 模型 ${n} / 2`;});
+  await renderer.load(n=>{$('load-progress').value=n;$('load-status').textContent=`載入房景與角色 ${n} / 5`;});
   player=new THREE.Object3D();warden=new THREE.Object3D();player.position.set(-1.8,.06,1.8);warden.position.set(15,.05,2.1);
   coinMarkers=centers.map(()=>new THREE.Object3D());exitKey=new THREE.Object3D();
   ready=true;$('load-status').textContent='微光已就緒';$('load-progress').hidden=true;$('start').disabled=false;$('continue').hidden=!saved;

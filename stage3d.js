@@ -83,24 +83,24 @@ export class CinematicStage{
   for(const x of [EXIT-.85,EXIT+.85])this.box(room,x,1.5,.1,.15,3.0,.4,dark);this.box(room,EXIT,3,.1,1.85,.15,.4,dark);this.label(room,level?'回家的門 · E':'月光溫室 · E',EXIT,3.4,.1);
  }
  async load(progress){
-  const textures=new T.TextureLoader();
-  this.roomArt=await Promise.all(['room-cinematic.jpg','room2-cinematic.jpg'].map(async file=>{const map=await textures.loadAsync(new URL(`./${file}?v=9`,import.meta.url).href);map.colorSpace=T.SRGBColorSpace;map.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;return map;}));
+  const textures=new T.TextureLoader();let loaded=0;const tick=()=>progress(++loaded);
+  this.roomArt=await Promise.all(['room-cinematic.jpg','room2-cinematic.jpg'].map(async file=>{const map=await textures.loadAsync(new URL(`./${file}?v=10`,import.meta.url).href);map.colorSpace=T.SRGBColorSpace;map.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());map.minFilter=T.LinearMipmapLinearFilter;map.magFilter=T.LinearFilter;tick();return map;}));
   this.makeRoom(0);this.makeRoom(1);
   // Preserve the approved knitted-cloak character, in the world's depth buffer.
   // Cutout alpha (not blending) keeps boots opaque behind glass and in fog.
-  const atlas=await new T.TextureLoader().loadAsync(new URL('./child-walk.png?v=6',import.meta.url).href);
+  const atlas=await new T.TextureLoader().loadAsync(new URL('./child-walk.png?v=7',import.meta.url).href);tick();
   atlas.colorSpace=T.SRGBColorSpace;atlas.magFilter=T.LinearFilter;atlas.minFilter=T.LinearFilter;atlas.generateMipmaps=false;
   const material=new T.MeshBasicMaterial({map:atlas,alphaTest:.5,alphaToCoverage:true,side:T.DoubleSide,toneMapped:false,color:0xe4e8e9});
   const model=new T.Group(),portrait=new T.Mesh(new T.PlaneGeometry(1,1),material);model.add(portrait);portrait.castShadow=true;
   portrait.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:atlas,alphaTest:.5,side:T.DoubleSide});
-  const idle=await new T.TextureLoader().loadAsync(new URL('./child-cinematic.png?v=6',import.meta.url).href);idle.colorSpace=T.SRGBColorSpace;
+  const idle=await new T.TextureLoader().loadAsync(new URL('./child-cinematic.png?v=7',import.meta.url).href);idle.colorSpace=T.SRGBColorSpace;tick();
   this.child={model,portrait,atlas,idle};this.scene.add(model);
   const cv=document.createElement('canvas');cv.width=cv.height=64;const context=cv.getContext('2d'),gradient=context.createRadialGradient(32,32,0,32,32,32);gradient.addColorStop(0,'rgba(0,0,0,.48)');gradient.addColorStop(1,'rgba(0,0,0,0)');context.fillStyle=gradient;context.fillRect(0,0,64,64);
-  this.contact=new T.Mesh(new T.PlaneGeometry(.85,.48),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));this.contact.rotation.x=-Math.PI/2;this.scene.add(this.contact);progress(1);
-  const enemyAtlas=await new T.TextureLoader().loadAsync(new URL('./warden-walk.png?v=7',import.meta.url).href);enemyAtlas.colorSpace=T.SRGBColorSpace;enemyAtlas.minFilter=T.LinearFilter;enemyAtlas.generateMipmaps=false;
+  this.contact=new T.Mesh(new T.PlaneGeometry(.85,.48),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));this.contact.rotation.x=-Math.PI/2;this.scene.add(this.contact);
+  const enemyAtlas=await new T.TextureLoader().loadAsync(new URL('./warden-walk.png?v=8',import.meta.url).href);tick();enemyAtlas.colorSpace=T.SRGBColorSpace;enemyAtlas.minFilter=T.LinearFilter;enemyAtlas.generateMipmaps=false;
   const enemyMaterial=material.clone();enemyMaterial.map=enemyAtlas;
   const enemyModel=new T.Group(),enemyPortrait=new T.Mesh(new T.PlaneGeometry(1,1),enemyMaterial);enemyPortrait.castShadow=true;enemyPortrait.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:enemyAtlas,alphaTest:.5,side:T.DoubleSide});enemyModel.add(enemyPortrait);this.scene.add(enemyModel);this.enemy={model:enemyModel,portrait:enemyPortrait};
-  this.enemyContact=this.contact.clone();this.enemyContact.material=this.contact.material.clone();this.enemyContact.scale.set(1.4,1.4,1);this.scene.add(this.enemyContact);progress(2);this.resize();
+  this.enemyContact=this.contact.clone();this.enemyContact.material=this.contact.material.clone();this.enemyContact.scale.set(1.4,1.4,1);this.scene.add(this.enemyContact);this.resize();
  }
  floorPoint(x,y){const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,-y/innerHeight*2+1),this.camera);const point=new T.Vector3();if(!ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-.06),point))return null;point.x=T.MathUtils.clamp(point.x,.5,LENGTH);point.z=T.MathUtils.clamp(point.z,.9,3.1);return point;}
  resize(){this.renderer.setSize(innerWidth,innerHeight,false);this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();}
