@@ -10,7 +10,7 @@ export class CinematicStage{
   this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;
   this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.35;
   this.scene=new T.Scene();this.scene.background=new T.Color('#101b25');this.scene.fog=new T.Fog('#101b25',20,48);
-  this.viewHeight=16.5;this.camera=new T.OrthographicCamera(-8,8,8,-8,.1,80);this.lastX=1;this.face=-Math.PI/2;
+  this.viewHeight=12;this.camera=new T.OrthographicCamera(-8,8,8,-8,.1,80);this.lastX=1;this.face=-Math.PI/2;
   this.materials={};this.rooms=[];this.doors=[];this.gates=[];this.markers=[];this.badges=[];this.keys=[];this.roomArt=[];
   this.scene.add(new T.HemisphereLight(0x9bb5cc,0x28201c,.8));
   this.moon=new T.DirectionalLight(0x8eb9eb,1.2);this.moon.position.set(9,9,-4);this.scene.add(this.moon);
@@ -47,27 +47,10 @@ export class CinematicStage{
  makeRoom(level){
   const room=new T.Group();this.scene.add(room);this.rooms.push(room);
   this.gates[level]=[];this.markers[level]=[];this.badges[level]=[];
-  // Keep the hand-painted reference in a shared orthographic screen plane.
-  // This removes perspective parallax between the artwork and moving characters.
-  const roomWidth=LENGTH+1,roomHeight=roomWidth/3,edgeWidth=8,floorHeight=6,topHeight=1.5;
-  const floorY=roomHeight*.30-.78,roomBottom=floorY-roomHeight/2,roomTop=floorY+roomHeight/2;
-  const roomMap=this.roomArt[level],backdropMaterial=new T.MeshBasicMaterial({map:roomMap,toneMapped:false});
-  const addPatch=(w,h,x,y,u0,u1,v0,v1,order)=>{
-   const geometry=new T.PlaneGeometry(w,h),uv=geometry.attributes.uv;
-   for(let i=0;i<uv.count;i++){uv.setXY(i,u0+(u1-u0)*uv.getX(i),v0+(v1-v0)*uv.getY(i));}uv.needsUpdate=true;
-   const mesh=new T.Mesh(geometry,backdropMaterial);mesh.position.set(x,y,-4.2);mesh.renderOrder=order;room.add(mesh);
-  };
-  addPatch(roomWidth,roomHeight,LENGTH/2,floorY,0,1,0,1,-10);
-  const leftX=LENGTH/2-roomWidth/2-edgeWidth/2,rightX=LENGTH/2+roomWidth/2+edgeWidth/2;
-  addPatch(edgeWidth,roomHeight,leftX,floorY,0,0,0,1,-11);
-  addPatch(edgeWidth,roomHeight,rightX,floorY,1,1,0,1,-11);
-  const floorCenter=roomBottom-floorHeight/2,topCenter=roomTop+topHeight/2;
-  addPatch(roomWidth,floorHeight,LENGTH/2,floorCenter,0,1,0,.15,-9);
-  addPatch(edgeWidth,floorHeight,leftX,floorCenter,0,0,0,.15,-9);
-  addPatch(edgeWidth,floorHeight,rightX,floorCenter,1,1,0,.15,-9);
-  addPatch(roomWidth,topHeight,LENGTH/2,topCenter,0,1,.85,1,-9);
-  addPatch(edgeWidth,topHeight,leftX,topCenter,0,0,.85,1,-9);
-  addPatch(edgeWidth,topHeight,rightX,topCenter,1,1,.85,1,-9);
+  // Match the image's 3:1 composition to the side-scrolling room.
+  const roomWidth=LENGTH+1,roomHeight=roomWidth/3,floorY=roomHeight*.30+.78;
+  const backdrop=new T.Mesh(new T.PlaneGeometry(roomWidth,roomHeight),new T.MeshBasicMaterial({map:this.roomArt[level],toneMapped:false}));
+  backdrop.position.set(LENGTH/2,floorY,-4.2);backdrop.renderOrder=-10;room.add(backdrop);
   for(const [i,q] of stations[level].entries()){
    // A restrained brass marker replaces the duplicate wood console and gate.
    const canvas=document.createElement('canvas');canvas.width=canvas.height=192;
@@ -119,11 +102,11 @@ export class CinematicStage{
  resize(){this.renderer.setSize(innerWidth,innerHeight,false);const halfH=this.viewHeight/2,halfW=halfH*innerWidth/innerHeight;this.camera.left=-halfW;this.camera.right=halfW;this.camera.top=halfH;this.camera.bottom=-halfH;this.camera.updateProjectionMatrix();}
  draw({player,warden,state,time,active,started,paused,reduced,doorTime=0}){
   const level=state.stage||0;this.rooms.forEach((r,i)=>r.visible=i===level);
-  const px=started?player.position.x:4,cx=Math.max(2.8,Math.min(29,px+1.9));
+  const px=started?player.position.x:4,cx=Math.max(5,Math.min(LENGTH-5,px+1.9));
   // A shared side-on camera, with only a shallow downward pitch for lane depth.
   // Never rotate individual portraits toward the camera: that twists their feet
   // away from the world's walking axis and gives each actor a different view.
-  this.camera.position.set(cx,2.8,11.4);this.camera.lookAt(cx,1.55,1.15);
+  this.camera.position.set(cx,4.66,11.4);this.camera.lookAt(cx,3.41,1.15);
   this.keyLight.position.set(px-2,5.7,4);this.keyLight.target.position.set(px+1,0,1.6);this.rim.position.set(px+2,3,-1);
   const delta=player.position.x-this.lastX;if(Math.abs(delta)>.001)this.face=delta>0?-Math.PI/2:Math.PI/2;this.lastX=player.position.x;
   const walking=started&&!paused&&!reduced&&active<0&&player.userData.walking&&player.userData.grounded;
