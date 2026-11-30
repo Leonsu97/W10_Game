@@ -50,8 +50,18 @@ export class CinematicStage{
   // The hand-painted room already contains its shelves, counters, doors and floor.
   // Map it to the 34-unit play area so every painted prop lines up with movement.
   const roomWidth=LENGTH+1,roomHeight=roomWidth/3;
-  const backdrop=new T.Mesh(new T.PlaneGeometry(roomWidth,roomHeight),new T.MeshBasicMaterial({map:this.roomArt[level],toneMapped:false}));
-  backdrop.position.set(LENGTH/2,roomHeight*.35,-4.2);backdrop.renderOrder=-10;room.add(backdrop);
+  const roomMap=this.roomArt[level],backdropMaterial=new T.MeshBasicMaterial({map:roomMap,toneMapped:false});
+  const backdrop=new T.Mesh(new T.PlaneGeometry(roomWidth,roomHeight),backdropMaterial);
+  backdrop.position.set(LENGTH/2,roomHeight*.30,-4.2);backdrop.renderOrder=-10;room.add(backdrop);
+  // Extend only the painted edge pixels beyond the play area so the camera
+  // never reveals the empty scene color at the beginning or end of a room.
+  const edgeWidth=8;
+  for(const side of [-1,1]){
+   const edgeGeometry=new T.PlaneGeometry(edgeWidth,roomHeight),uv=edgeGeometry.attributes.uv,u=side<0?0:1;
+   for(let i=0;i<uv.count;i++)uv.setX(i,u);uv.needsUpdate=true;
+   const edge=new T.Mesh(edgeGeometry,backdropMaterial);
+   edge.position.set(LENGTH/2+side*(roomWidth/2+edgeWidth/2),roomHeight*.30,-4.2);edge.renderOrder=-11;room.add(edge);
+  }
   for(const [i,q] of stations[level].entries()){
    // A restrained brass marker replaces the duplicate wood console and gate.
    const canvas=document.createElement('canvas');canvas.width=canvas.height=192;
