@@ -49,8 +49,9 @@ export class CinematicStage{
   const oak=this.material('oak','#65503a'),dark=this.material('trim','#302d27'),iron=this.material('iron','#253b41','plaster',.65),brass=this.material('brass','#9c773a','wood',.7),plaster=this.material('plaster','#45565b','plaster'),green=this.material('leaves','#385b3b','plaster'),clay=this.material('clay','#784934','plaster');
   // Match the high-detail reference artwork in the world while keeping all
   // gameplay props, gates and characters in the real 3D depth buffer.
-  const backdrop=new T.Mesh(new T.PlaneGeometry(LENGTH+16,LENGTH/3),new T.MeshBasicMaterial({map:this.roomArt[level],toneMapped:false}));
-  backdrop.position.set(LENGTH/2,1.45,-4.2);backdrop.scale.y=1.18;backdrop.renderOrder=-10;room.add(backdrop);
+  const roomWidth=LENGTH+1,roomHeight=roomWidth/3;
+  const backdrop=new T.Mesh(new T.PlaneGeometry(roomWidth,roomHeight),new T.MeshBasicMaterial({map:this.roomArt[level],toneMapped:false}));
+  backdrop.position.set(LENGTH/2,roomHeight*.30,-4.2);backdrop.renderOrder=-10;room.add(backdrop);
   const foundation=this.box(room,17,-.13,1,36,.3,9,dark);foundation.visible=false;
   // Warm pools from standing brass lamps; cool window fill preserves depth.
   for(const x of [3.2,11.2,19.2,27.2]){
