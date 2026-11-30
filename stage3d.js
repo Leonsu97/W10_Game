@@ -10,7 +10,7 @@ export class CinematicStage{
   this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;
   this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.35;
   this.scene=new T.Scene();this.scene.background=new T.Color('#101b25');this.scene.fog=new T.Fog('#101b25',20,48);
-  this.camera=new T.PerspectiveCamera(43,1,.1,80);this.lastX=1;this.face=-Math.PI/2;
+  this.viewHeight=16.5;this.camera=new T.OrthographicCamera(-8,8,8,-8,.1,80);this.lastX=1;this.face=-Math.PI/2;
   this.materials={};this.rooms=[];this.doors=[];this.gates=[];this.markers=[];this.badges=[];this.keys=[];this.roomArt=[];
   this.scene.add(new T.HemisphereLight(0x9bb5cc,0x28201c,.8));
   this.moon=new T.DirectionalLight(0x8eb9eb,1.2);this.moon.position.set(9,9,-4);this.scene.add(this.moon);
@@ -47,21 +47,27 @@ export class CinematicStage{
  makeRoom(level){
   const room=new T.Group();this.scene.add(room);this.rooms.push(room);
   this.gates[level]=[];this.markers[level]=[];this.badges[level]=[];
-  // The hand-painted room already contains its shelves, counters, doors and floor.
-  // Map it to the 34-unit play area so every painted prop lines up with movement.
-  const roomWidth=LENGTH+1,roomHeight=roomWidth/3;
+  // Keep the hand-painted reference in a shared orthographic screen plane.
+  // This removes perspective parallax between the artwork and moving characters.
+  const roomWidth=LENGTH+1,roomHeight=roomWidth/3,edgeWidth=8,floorHeight=6,topHeight=1.5;
+  const floorY=roomHeight*.30-.78,roomBottom=floorY-roomHeight/2,roomTop=floorY+roomHeight/2;
   const roomMap=this.roomArt[level],backdropMaterial=new T.MeshBasicMaterial({map:roomMap,toneMapped:false});
-  const backdrop=new T.Mesh(new T.PlaneGeometry(roomWidth,roomHeight),backdropMaterial);
-  backdrop.position.set(LENGTH/2,roomHeight*.30,-4.2);backdrop.renderOrder=-10;room.add(backdrop);
-  // Extend only the painted edge pixels beyond the play area so the camera
-  // never reveals the empty scene color at the beginning or end of a room.
-  const edgeWidth=8;
-  for(const side of [-1,1]){
-   const edgeGeometry=new T.PlaneGeometry(edgeWidth,roomHeight),uv=edgeGeometry.attributes.uv,u=side<0?0:1;
-   for(let i=0;i<uv.count;i++)uv.setX(i,u);uv.needsUpdate=true;
-   const edge=new T.Mesh(edgeGeometry,backdropMaterial);
-   edge.position.set(LENGTH/2+side*(roomWidth/2+edgeWidth/2),roomHeight*.30,-4.2);edge.renderOrder=-11;room.add(edge);
-  }
+  const addPatch=(w,h,x,y,u0,u1,v0,v1,order)=>{
+   const geometry=new T.PlaneGeometry(w,h),uv=geometry.attributes.uv;
+   for(let i=0;i<uv.count;i++){uv.setXY(i,u0+(u1-u0)*uv.getX(i),v0+(v1-v0)*uv.getY(i));}uv.needsUpdate=true;
+   const mesh=new T.Mesh(geometry,backdropMaterial);mesh.position.set(x,y,-4.2);mesh.renderOrder=order;room.add(mesh);
+  };
+  addPatch(roomWidth,roomHeight,LENGTH/2,floorY,0,1,0,1,-10);
+  const leftX=LENGTH/2-roomWidth/2-edgeWidth/2,rightX=LENGTH/2+roomWidth/2+edgeWidth/2;
+  addPatch(edgeWidth,roomHeight,leftX,floorY,0,0,0,1,-11);
+  addPatch(edgeWidth,roomHeight,rightX,floorY,1,1,0,1,-11);
+  const floorCenter=roomBottom-floorHeight/2,topCenter=roomTop+topHeight/2;
+  addPatch(roomWidth,floorHeight,LENGTH/2,floorCenter,0,1,0,.15,-9);
+  addPatch(edgeWidth,floorHeight,leftX,floorCenter,0,0,0,.15,-9);
+  addPatch(edgeWidth,floorHeight,rightX,floorCenter,1,1,0,.15,-9);
+  addPatch(roomWidth,topHeight,LENGTH/2,topCenter,0,1,.85,1,-9);
+  addPatch(edgeWidth,topHeight,leftX,topCenter,0,0,.85,1,-9);
+  addPatch(edgeWidth,topHeight,rightX,topCenter,1,1,.85,1,-9);
   for(const [i,q] of stations[level].entries()){
    // A restrained brass marker replaces the duplicate wood console and gate.
    const canvas=document.createElement('canvas');canvas.width=canvas.height=192;
@@ -72,17 +78,17 @@ export class CinematicStage{
    c.fillStyle='#f7e4bd';c.font='bold 45px Georgia,serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(i+1),96,96);
    const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
    const badge=new T.Mesh(new T.PlaneGeometry(.56,.56),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,toneMapped:false,side:T.DoubleSide}));
-   badge.position.set(q.x,1.55,-.85);badge.renderOrder=2;room.add(badge);this.badges[level].push(badge);
+   badge.position.set(q.x,1.55,-4.0);badge.renderOrder=2;room.add(badge);this.badges[level].push(badge);
    const lampMat=new T.MeshStandardMaterial({color:0xffd393,emissive:0xe6a852,emissiveIntensity:1.25,metalness:.45,roughness:.28});
-   const marker=this.sphere(room,q.x,1.55,-.65,.07,lampMat);this.markers[level].push(marker);
+   const marker=this.sphere(room,q.x,1.55,-3.9,.07,lampMat);this.markers[level].push(marker);
    const halo=new T.Mesh(new T.TorusGeometry(.22,.012,8,32),new T.MeshStandardMaterial({color:0xe6c48d,emissive:0x805021,emissiveIntensity:.4,metalness:.7,roughness:.3}));
-   halo.position.set(q.x,1.55,-.58);room.add(halo);
+   halo.position.set(q.x,1.55,-3.88);room.add(halo);
    const gate=new T.Group();this.gates[level].push(gate);
-   const light=new T.PointLight(0xffc77f,2.2,2.5,2);light.position.set(q.x,1.55,-.4);room.add(light);
+   const light=new T.PointLight(0xffc77f,2.2,2.5,2);light.position.set(q.x,1.55,-3.7);room.add(light);
   }
   // The backdrop has the door and cabinets already; keep only a small animated key.
   const brass=new T.MeshStandardMaterial({color:0xf0ca83,emissive:0xa66a26,emissiveIntensity:.7,metalness:.82,roughness:.22});
-  const key=new T.Group();key.position.set(ALTAR,.76,-.55);
+  const key=new T.Group();key.position.set(ALTAR,.76,-3.8);
   const ring=new T.Mesh(new T.TorusGeometry(.15,.028,10,32),brass);key.add(ring);
   const stem=new T.Mesh(new T.CylinderGeometry(.023,.023,.32,12),brass);stem.position.set(.02,-.22,0);key.add(stem);
   const tooth=new T.Mesh(new T.BoxGeometry(.14,.045,.06),brass);tooth.position.set(.085,-.33,0);key.add(tooth);
@@ -110,7 +116,7 @@ export class CinematicStage{
   this.enemyContact=this.contact.clone();this.enemyContact.material=this.contact.material.clone();this.enemyContact.scale.set(1.4,1.4,1);this.scene.add(this.enemyContact);this.resize();
  }
  floorPoint(x,y){const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,-y/innerHeight*2+1),this.camera);const point=new T.Vector3();if(!ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-.06),point))return null;point.x=T.MathUtils.clamp(point.x,.5,LENGTH);point.z=T.MathUtils.clamp(point.z,.9,3.1);return point;}
- resize(){this.renderer.setSize(innerWidth,innerHeight,false);this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();}
+ resize(){this.renderer.setSize(innerWidth,innerHeight,false);const halfH=this.viewHeight/2,halfW=halfH*innerWidth/innerHeight;this.camera.left=-halfW;this.camera.right=halfW;this.camera.top=halfH;this.camera.bottom=-halfH;this.camera.updateProjectionMatrix();}
  draw({player,warden,state,time,active,started,paused,reduced,doorTime=0}){
   const level=state.stage||0;this.rooms.forEach((r,i)=>r.visible=i===level);
   const px=started?player.position.x:4,cx=Math.max(2.8,Math.min(29,px+1.9));
