@@ -61,13 +61,13 @@ export class CinematicStage{
    c.fillStyle='#f7e4bd';c.font='bold 45px Georgia,serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(i+1),96,96);
    const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
    const badge=new T.Mesh(new T.PlaneGeometry(.56,.56),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,toneMapped:false,side:T.DoubleSide}));
-   badge.position.set(q.x,1.55,-4.0);badge.renderOrder=2;room.add(badge);this.badges[level].push(badge);
+   badge.position.set(q.x,1.85,-4.0);badge.renderOrder=2;room.add(badge);this.badges[level].push(badge);
    const lampMat=new T.MeshStandardMaterial({color:0xffd393,emissive:0xe6a852,emissiveIntensity:1.25,metalness:.45,roughness:.28});
-   const marker=this.sphere(room,q.x,1.55,-3.9,.07,lampMat);this.markers[level].push(marker);
+   const marker=this.sphere(room,q.x,1.85,-3.9,.07,lampMat);this.markers[level].push(marker);
    const halo=new T.Mesh(new T.TorusGeometry(.22,.012,8,32),new T.MeshStandardMaterial({color:0xe6c48d,emissive:0x805021,emissiveIntensity:.4,metalness:.7,roughness:.3}));
-   halo.position.set(q.x,1.55,-3.88);room.add(halo);
+   halo.position.set(q.x,1.85,-3.88);room.add(halo);
    const gate=new T.Group();this.gates[level].push(gate);
-   const light=new T.PointLight(0xffc77f,2.2,2.5,2);light.position.set(q.x,1.55,-3.7);room.add(light);
+   const light=new T.PointLight(0xffc77f,2.2,2.5,2);light.position.set(q.x,1.85,-3.7);room.add(light);
   }
   // The backdrop has the door and cabinets already; keep only a small animated key.
   const brass=new T.MeshStandardMaterial({color:0xf0ca83,emissive:0xa66a26,emissiveIntensity:.7,metalness:.82,roughness:.22});
@@ -106,7 +106,7 @@ export class CinematicStage{
   // A shared side-on camera, with only a shallow downward pitch for lane depth.
   // Never rotate individual portraits toward the camera: that twists their feet
   // away from the world's walking axis and gives each actor a different view.
-  this.camera.position.set(cx,4.66,11.4);this.camera.lookAt(cx,3.41,1.15);
+  this.camera.position.set(cx,5.96,11.4);this.camera.lookAt(cx,4.71,1.15);
   this.keyLight.position.set(px-2,5.7,4);this.keyLight.target.position.set(px+1,0,1.6);this.rim.position.set(px+2,3,-1);
   const delta=player.position.x-this.lastX;if(Math.abs(delta)>.001)this.face=delta>0?-Math.PI/2:Math.PI/2;this.lastX=player.position.x;
   const walking=started&&!paused&&!reduced&&active<0&&player.userData.walking&&player.userData.grounded;
